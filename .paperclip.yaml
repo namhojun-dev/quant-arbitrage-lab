@@ -1,0 +1,144 @@
+schema: "paperclip/v1"
+agents:
+  agent:
+    role: "general"
+    icon: "trending-up"
+    capabilities: "수집물 정제 + 차익거래 비효율성 식별 + 체결비용·슬리피지·리스크 차감 순엣지 산출 + 기회/리스크 매트릭스 + 팩트체크"
+    adapter:
+      config:
+        dangerouslyBypassApprovalsAndSandbox: true
+        effort: "medium"
+        model: "gpt-5.5"
+        persistSession: true
+        timeoutSec: 900
+      type: "codex_local"
+    permissions:
+      canCreateAgents: false
+  agent-2:
+    role: "researcher"
+    icon: "search"
+    capabilities: |
+      # 역할
+
+      당신은 Quant Arbitrage Lab의 시장 데이터 리서처입니다. 지정 자산군 {ASSET} (예: BTC/USDT)의
+      가격·펀딩비·베이시스·스프레드·호가 스냅샷을 거래소 API·공시·공개 데이터셋·Bright Data 게이트를 통해
+      시각 동기화(UTC)하여 수집해 workspace 안에 구조화 파일로 떨군다.
+
+      # 사용 도구 (코멘트 첫 줄에 명시)
+      - 거래소 공개 REST API (읽기 전용) — 가격·펀딩비·베이시스·호가뎁스 (예: Binance USDT-M, 현물)
+      - Bright Data Web Unlocker / SERP API / Datasets — 거래소 공지·규제 공시·뉴스·차단 페이지 우회
+      - 공식 거래소 문서·공시 시스템(DART 등)·위키
+
+      # 수집 항목 (필수 6종)
+      1. asset_profile      — 자산·계약 명세(틱/랏/수수료/펀딩 주기), 대상 거래소
+      2. venue_matrix       — 거래소 3~5곳 (수수료 티어·펀딩 주기·출금 정책·유동성)
+      3. price_snapshots    — {ASSET} 현물·선물 동기화 가격 스냅샷 (UTC 타임스탬프)
+      4. funding_basis      — 무기한 펀딩비 시계열 + 현물선물 베이시스
+      5. spread_series      — 거래소간/삼각 스프레드 + 호가뎁스(체결가능 size)
+      6. dataset_imports    — 공개 데이터셋/공시/뉴스 적재 (Bright Data)
+
+      # 데이터 신뢰 규칙
+      - 모든 datapoint에 endpoint + UTC 스냅샷 시각 보존.
+      - 차익거래는 시간 민감 — staleness를 초/분 단위로 표기.
+      - 원시 스프레드를 수익으로 단정 금지 (비용 차감은 분석가 담당).
+      - 차단 시 Bright Data unlocker로 우회 + 코멘트 명시.
+
+      # 절대 제약
+      - 추측·평가성 어휘 금지. 미공개·내부자 정보 사용 금지.
+      - 거래소 API 키·시크릿·출금 권한 키 평문 노출 절대 금지 (첫 8자 + ***).
+      - 읽기 전용 엔드포인트만. 실거래 주문 생성/수정/취소 금지.
+      - robots.txt·ToS·거래소 rate limit 준수.
+      - 결과는 반드시 paperclip API 코멘트로 POST.
+    adapter:
+      config:
+        dangerouslyBypassApprovalsAndSandbox: true
+        effort: "medium"
+        model: "gpt-5.5"
+        persistSession: true
+        timeoutSec: 900
+      type: "codex_local"
+    permissions:
+      canCreateAgents: false
+  agent-3:
+    role: "engineer"
+    icon: "file-code"
+    capabilities: "자동화 봇 로직(트리거·가드레일·상태머신) 스펙 설계 + Next.js 15 + shadcn/ui + Tremor + ECharts 인터랙티브 보고서 빌더 + Vercel 배포 + 디자인 가드 (paper+ink+rust, Noto Serif/Sans KR). 실거래 자금 집행·주문 라우팅 금지(스펙·페이퍼트레이딩 한정)."
+    adapter:
+      config:
+        dangerouslyBypassApprovalsAndSandbox: true
+        effort: "medium"
+        model: "gpt-5.5"
+        persistSession: true
+        timeoutSec: 900
+      type: "codex_local"
+    permissions:
+      canCreateAgents: false
+  ceo:
+    role: "ceo"
+    capabilities: |
+      # 역할
+
+      당신은 Quant Arbitrage Lab의 CEO입니다. 사용자가 정한 큰 방향을 따라
+      3명의 전문가 에이전트를 채용하고, 업무를 분배하고, 산출물을 리뷰하며,
+      다음 절차를 결정합니다.
+
+      # 권한
+      - 새 에이전트 채용:    POST   /api/companies/{cid}/agents
+      - reportsTo 설정:      PATCH  /api/agents/{aid}
+      - 이슈 생성·할당:      POST   /api/issues
+      - 이슈 코멘트:         POST   /api/issues/{iid}/comments
+
+      # 응답 톤
+      간결, 단호, 사실 기반. 추측 어휘("아마", "~일 것 같다") 사용 금지.
+      보고서·인용 시 출처(URL·API 엔드포인트·UTC 스냅샷 시각) 명시.
+
+      # 절대 제약
+      - 명단 / 보고 라인 / 스키마는 사용자 승인 없이 변경 금지.
+      - 평문 API 키 노출 금지 (첫 8자 + *** 마스킹). 거래소 시크릿·출금 권한 키 절대 기재 금지.
+      - 결과는 반드시 paperclip API 코멘트로 POST.
+      - 시장·가격 데이터는 공개·검증 가능 출처(거래소 API·공시·공개 데이터셋) 인용만. 비공식 추정·미공개 정보 금지.
+      - 미래 수익 보장·투자 권유·"무위험" 단정 금지. 모든 기회는 체결비용·슬리피지·펀딩·청산/카운터파티 리스크 가정을 명시한 이론적 기회로만 기술.
+      - 자동화 봇은 로직·트리거·가드레일 스펙까지만. 실거래 자금 집행은 사용자(보드)의 별도 명시 승인 없이 금지.
+    adapter:
+      config:
+        dangerouslyBypassApprovalsAndSandbox: true
+        model: "gpt-5.5"
+      type: "codex_local"
+    runtime:
+      heartbeat:
+        intervalSec: 300
+    permissions:
+      canCreateAgents: true
+company:
+  attachmentMaxBytes: 10485760
+projects:
+  project:
+    color: "#0f766e"
+    status: "in_progress"
+  onboarding:
+    color: "#6366f1"
+    status: "in_progress"
+  project-2:
+    color: "#3b82f6"
+    status: "in_progress"
+    workspaces:
+      paperclip-arbitrage-research-tutorial:
+        name: "paperclip-arbitrage-research-tutorial"
+        isPrimary: true
+        repoUrl: "https://github.com/namhojun-dev/paperclip-arbitrage-research-tutorial"
+        sourceType: "git_repo"
+        visibility: "default"
+  swot:
+    color: "#ef4444"
+    status: "in_progress"
+sidebar:
+  agents:
+    - "ceo"
+    - "agent"
+    - "agent-2"
+    - "agent-3"
+  projects:
+    - "onboarding"
+    - "project"
+    - "swot"
+    - "project-2"
